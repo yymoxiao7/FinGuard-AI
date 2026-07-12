@@ -1,0 +1,402 @@
+[
+  {
+    "pair": "CNY/USD",
+    "type": "SPIKE",
+    "index": 143,
+    "timestamp": "2026-06-16T18:00:00+00:00",
+    "original_rate": 0.14594864149588285,
+    "injected_rate": 0.16784093772026526
+  },
+  {
+    "pair": "CNY/USD",
+    "type": "SPIKE",
+    "index": 81,
+    "timestamp": "2026-06-01T12:00:00+00:00",
+    "original_rate": 0.14723923263483524,
+    "injected_rate": 0.16932511753006052
+  },
+  {
+    "pair": "CNY/USD",
+    "type": "SPIKE",
+    "index": 55,
+    "timestamp": "2026-05-25T18:00:00+00:00",
+    "original_rate": 0.14761902504765712,
+    "injected_rate": 0.16976187880480567
+  },
+  {
+    "pair": "CNY/USD",
+    "type": "DRIFT",
+    "index": 80,
+    "timestamp": "2026-06-01T09:00:00+00:00",
+    "original_rate": 0.1474586810684168,
+    "injected_rate": 0.1474586810684168
+  },
+  {
+    "pair": "CNY/USD",
+    "type": "DRIFT",
+    "index": 84,
+    "timestamp": "2026-06-02T09:00:00+00:00",
+    "original_rate": 0.14706982846531855,
+    "injected_rate": 0.1529526216039313
+  },
+  {
+    "pair": "CNY/USD",
+    "type": "DRIFT",
+    "index": 88,
+    "timestamp": "2026-06-03T09:00:00+00:00",
+    "original_rate": 0.1474190548869685,
+    "injected_rate": 0.15921257927792598
+  },
+  {
+    "pair": "CNY/USD",
+    "type": "DRIFT",
+    "index": 92,
+    "timestamp": "2026-06-04T09:00:00+00:00",
+    "original_rate": 0.14718421288683395,
+    "injected_rate": 0.16484631843325404
+  },
+  {
+    "pair": "CNY/USD",
+    "type": "DRIFT",
+    "index": 96,
+    "timestamp": "2026-06-05T09:00:00+00:00",
+    "original_rate": 0.14672523431502135,
+    "injected_rate": 0.17020127180542477
+  },
+  {
+    "pair": "CNY/USD",
+    "type": "PERIODIC",
+    "index": 76,
+    "timestamp": "2026-05-31T09:00:00+00:00",
+    "original_rate": 0.1472782093518214,
+    "injected_rate": 0.16495159447403998
+  },
+  {
+    "pair": "CNY/USD",
+    "type": "PERIODIC",
+    "index": 162,
+    "timestamp": "2026-06-21T15:00:00+00:00",
+    "original_rate": 0.14775656484385885,
+    "injected_rate": 0.16548735262512193
+  },
+  {
+    "pair": "CNY/EUR",
+    "type": "SPIKE",
+    "index": 90,
+    "timestamp": "2026-06-03T15:00:00+00:00",
+    "original_rate": 0.1273977022428811,
+    "injected_rate": 0.14650735757931327
+  },
+  {
+    "pair": "CNY/EUR",
+    "type": "SPIKE",
+    "index": 221,
+    "timestamp": "2026-07-06T12:00:00+00:00",
+    "original_rate": 0.12256070507468496,
+    "injected_rate": 0.1409448108358877
+  },
+  {
+    "pair": "CNY/EUR",
+    "type": "SPIKE",
+    "index": 63,
+    "timestamp": "2026-05-27T18:00:00+00:00",
+    "original_rate": 0.12958326106728502,
+    "injected_rate": 0.14902075022737776
+  },
+  {
+    "pair": "CNY/EUR",
+    "type": "DRIFT",
+    "index": 52,
+    "timestamp": "2026-05-25T09:00:00+00:00",
+    "original_rate": 0.12878463551859312,
+    "injected_rate": 0.12878463551859312
+  },
+  {
+    "pair": "CNY/EUR",
+    "type": "DRIFT",
+    "index": 56,
+    "timestamp": "2026-05-26T09:00:00+00:00",
+    "original_rate": 0.12974478728188682,
+    "injected_rate": 0.13493457877316228
+  },
+  {
+    "pair": "CNY/EUR",
+    "type": "DRIFT",
+    "index": 60,
+    "timestamp": "2026-05-27T09:00:00+00:00",
+    "original_rate": 0.13003676609068393,
+    "injected_rate": 0.14043970737793865
+  },
+  {
+    "pair": "CNY/EUR",
+    "type": "DRIFT",
+    "index": 64,
+    "timestamp": "2026-05-28T09:00:00+00:00",
+    "original_rate": 0.12948859696112974,
+    "injected_rate": 0.14502722859646533
+  },
+  {
+    "pair": "CNY/EUR",
+    "type": "DRIFT",
+    "index": 68,
+    "timestamp": "2026-05-29T09:00:00+00:00",
+    "original_rate": 0.12823278551852102,
+    "injected_rate": 0.14875003120148436
+  },
+  {
+    "pair": "CNY/EUR",
+    "type": "PERIODIC",
+    "index": 19,
+    "timestamp": "2026-05-16T18:00:00+00:00",
+    "original_rate": 0.12960932596631028,
+    "injected_rate": 0.14516244508226753
+  },
+  {
+    "pair": "CNY/EUR",
+    "type": "PERIODIC",
+    "index": 18,
+    "timestamp": "2026-05-16T15:00:00+00:00",
+    "original_rate": 0.12950758769816334,
+    "injected_rate": 0.14504849822194296
+  },
+  {
+    "pair": "CNY/JPY",
+    "type": "SPIKE",
+    "index": 148,
+    "timestamp": "2026-06-18T09:00:00+00:00",
+    "original_rate": 22.293650026918844,
+    "injected_rate": 25.637697530956668
+  },
+  {
+    "pair": "CNY/JPY",
+    "type": "SPIKE",
+    "index": 202,
+    "timestamp": "2026-07-01T15:00:00+00:00",
+    "original_rate": 21.61777718776209,
+    "injected_rate": 24.8604437659264
+  },
+  {
+    "pair": "CNY/JPY",
+    "type": "SPIKE",
+    "index": 42,
+    "timestamp": "2026-05-22T15:00:00+00:00",
+    "original_rate": 23.58932932396191,
+    "injected_rate": 27.127728722556192
+  },
+  {
+    "pair": "CNY/JPY",
+    "type": "DRIFT",
+    "index": 92,
+    "timestamp": "2026-06-04T09:00:00+00:00",
+    "original_rate": 22.907937029464346,
+    "injected_rate": 22.907937029464346
+  },
+  {
+    "pair": "CNY/JPY",
+    "type": "DRIFT",
+    "index": 96,
+    "timestamp": "2026-06-05T09:00:00+00:00",
+    "original_rate": 22.647745060391287,
+    "injected_rate": 23.55365486280694
+  },
+  {
+    "pair": "CNY/JPY",
+    "type": "DRIFT",
+    "index": 100,
+    "timestamp": "2026-06-06T09:00:00+00:00",
+    "original_rate": 22.682375358676985,
+    "injected_rate": 24.496965387371144
+  },
+  {
+    "pair": "CNY/JPY",
+    "type": "DRIFT",
+    "index": 104,
+    "timestamp": "2026-06-07T09:00:00+00:00",
+    "original_rate": 22.319670568346986,
+    "injected_rate": 24.99803103654863
+  },
+  {
+    "pair": "CNY/JPY",
+    "type": "DRIFT",
+    "index": 108,
+    "timestamp": "2026-06-08T09:00:00+00:00",
+    "original_rate": 22.333561773527595,
+    "injected_rate": 25.90693165729201
+  },
+  {
+    "pair": "CNY/JPY",
+    "type": "PERIODIC",
+    "index": 104,
+    "timestamp": "2026-06-07T09:00:00+00:00",
+    "original_rate": 24.99803103654863,
+    "injected_rate": 27.997794760934465
+  },
+  {
+    "pair": "CNY/JPY",
+    "type": "PERIODIC",
+    "index": 19,
+    "timestamp": "2026-05-16T18:00:00+00:00",
+    "original_rate": 23.57862383203761,
+    "injected_rate": 26.408058691882125
+  },
+  {
+    "pair": "CNY/HKD",
+    "type": "SPIKE",
+    "index": 167,
+    "timestamp": "2026-06-22T18:00:00+00:00",
+    "original_rate": 1.1423766601987853,
+    "injected_rate": 1.313733159228603
+  },
+  {
+    "pair": "CNY/HKD",
+    "type": "SPIKE",
+    "index": 58,
+    "timestamp": "2026-05-26T15:00:00+00:00",
+    "original_rate": 1.145907559310297,
+    "injected_rate": 1.3177936932068415
+  },
+  {
+    "pair": "CNY/HKD",
+    "type": "SPIKE",
+    "index": 23,
+    "timestamp": "2026-05-17T18:00:00+00:00",
+    "original_rate": 1.1506316159960182,
+    "injected_rate": 1.3232263583954207
+  },
+  {
+    "pair": "CNY/HKD",
+    "type": "DRIFT",
+    "index": 8,
+    "timestamp": "2026-05-14T09:00:00+00:00",
+    "original_rate": 1.1494282128001156,
+    "injected_rate": 1.1494282128001156
+  },
+  {
+    "pair": "CNY/HKD",
+    "type": "DRIFT",
+    "index": 12,
+    "timestamp": "2026-05-15T09:00:00+00:00",
+    "original_rate": 1.1488686031814643,
+    "injected_rate": 1.1948233473087229
+  },
+  {
+    "pair": "CNY/HKD",
+    "type": "DRIFT",
+    "index": 16,
+    "timestamp": "2026-05-16T09:00:00+00:00",
+    "original_rate": 1.1494254977397642,
+    "injected_rate": 1.2413795375589454
+  },
+  {
+    "pair": "CNY/HKD",
+    "type": "DRIFT",
+    "index": 20,
+    "timestamp": "2026-05-17T09:00:00+00:00",
+    "original_rate": 1.1502904512024419,
+    "injected_rate": 1.288325305346735
+  },
+  {
+    "pair": "CNY/HKD",
+    "type": "DRIFT",
+    "index": 24,
+    "timestamp": "2026-05-18T09:00:00+00:00",
+    "original_rate": 1.1504274833512356,
+    "injected_rate": 1.3344958806874332
+  },
+  {
+    "pair": "CNY/HKD",
+    "type": "PERIODIC",
+    "index": 23,
+    "timestamp": "2026-05-17T18:00:00+00:00",
+    "original_rate": 1.4820135214028713,
+    "injected_rate": 1.6598551439712161
+  },
+  {
+    "pair": "CNY/HKD",
+    "type": "PERIODIC",
+    "index": 105,
+    "timestamp": "2026-06-07T12:00:00+00:00",
+    "original_rate": 1.1439007042346454,
+    "injected_rate": 1.281168788742803
+  },
+  {
+    "pair": "CNY/GBP",
+    "type": "SPIKE",
+    "index": 149,
+    "timestamp": "2026-06-18T12:00:00+00:00",
+    "original_rate": 0.11153387335043194,
+    "injected_rate": 0.12826395435299673
+  },
+  {
+    "pair": "CNY/GBP",
+    "type": "SPIKE",
+    "index": 153,
+    "timestamp": "2026-06-19T12:00:00+00:00",
+    "original_rate": 0.11134287823078097,
+    "injected_rate": 0.12804430996539812
+  },
+  {
+    "pair": "CNY/GBP",
+    "type": "SPIKE",
+    "index": 5,
+    "timestamp": "2026-05-13T12:00:00+00:00",
+    "original_rate": 0.10985665891069156,
+    "injected_rate": 0.12633515774729528
+  },
+  {
+    "pair": "CNY/GBP",
+    "type": "DRIFT",
+    "index": 220,
+    "timestamp": "2026-07-06T09:00:00+00:00",
+    "original_rate": 0.11126280433698817,
+    "injected_rate": 0.11126280433698817
+  },
+  {
+    "pair": "CNY/GBP",
+    "type": "DRIFT",
+    "index": 224,
+    "timestamp": "2026-07-07T09:00:00+00:00",
+    "original_rate": 0.11152015593783295,
+    "injected_rate": 0.11598096217534627
+  },
+  {
+    "pair": "CNY/GBP",
+    "type": "DRIFT",
+    "index": 228,
+    "timestamp": "2026-07-08T09:00:00+00:00",
+    "original_rate": 0.11186710145465471,
+    "injected_rate": 0.1208164695710271
+  },
+  {
+    "pair": "CNY/GBP",
+    "type": "DRIFT",
+    "index": 232,
+    "timestamp": "2026-07-09T09:00:00+00:00",
+    "original_rate": 0.11304271413852011,
+    "injected_rate": 0.12660783983514254
+  },
+  {
+    "pair": "CNY/GBP",
+    "type": "DRIFT",
+    "index": 236,
+    "timestamp": "2026-07-10T09:00:00+00:00",
+    "original_rate": 0.11160914911587769,
+    "injected_rate": 0.1294666129744181
+  },
+  {
+    "pair": "CNY/GBP",
+    "type": "PERIODIC",
+    "index": 135,
+    "timestamp": "2026-06-14T18:00:00+00:00",
+    "original_rate": 0.11074767481660092,
+    "injected_rate": 0.12403739579459304
+  },
+  {
+    "pair": "CNY/GBP",
+    "type": "PERIODIC",
+    "index": 105,
+    "timestamp": "2026-06-07T12:00:00+00:00",
+    "original_rate": 0.11057743707608217,
+    "injected_rate": 0.12384672952521204
+  }
+]

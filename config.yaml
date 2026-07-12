@@ -1,0 +1,369 @@
+project:
+  name: "FinGuard-AI"
+  version: "0.1.0"
+
+siliconflow:
+  api_key: "sk-jhpiejqnvsphfwhwofbkfrzgsgvnlbkhiamjhlzfquhwblyc"
+  base_url: "https://api.siliconflow.cn/v1"
+  model: "deepseek-ai/DeepSeek-V3"
+
+module_a:
+  data_dir: "data/module_a"
+  sqlite_db: "data/module_a/exchange_rates.db"
+  fetch:
+    base_currency: "CNY"
+    target_currencies: ["USD", "EUR", "JPY", "HKD", "GBP"]
+    timeout: 10
+    retry_times: 3
+
+  sources:
+    exchangerate:
+      enabled: true
+      priority: 1
+      url_template: "https://api.exchangerate-api.com/v4/latest/{base}"
+      timeout: 10
+    frankfurter:
+      enabled: true
+      priority: 2
+      url_template: "https://api.frankfurter.app/latest?from={base}&to={targets}"
+      timeout: 10
+    fawazahmed0:
+      enabled: true
+      priority: 3
+      url_template: "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/{base}.json"
+      timeout: 15
+      note: "CDN源，返回格式为 base->targets，需要反转"
+
+  cross_validation:
+    consensus_threshold: 0.005
+    discrepancy_threshold: 0.01
+    min_sources_required: 2
+
+  anomaly_detection:
+    enabled: true
+    rolling_window_days: 60
+    sigma_multiplier: 5.5
+    sigma_min_abs_pct: 0.05
+    min_neighbors_days: 2
+
+  cusum:
+    drift_threshold: 0.001
+    threshold_multiplier: 4.0
+    warmup_days: 5
+    min_consecutive_days: 1
+    baseline_window_days: 30
+    isolation_window_days: 2
+    min_abs_pct: 0.04
+
+  adaptive_sigma:
+    short_window: 5
+    long_window: 30
+    vr_high: 1.5
+    vr_low: 0.5
+    mult_high: 2.0
+    mult_low: 4.0
+    mult_normal: 3.0
+    min_abs_pct: 0.03
+    min_z_score: 2.5
+    # 固定3σ对比实验参数（程序内部使用）
+    fixed_sigma_multiplier: 3.0
+
+  llm:
+    provider: "siliconflow"
+    model: "deepseek-ai/DeepSeek-V3"
+    api_key: "sk-jhpiejqnvsphfwhwofbkfrzgsgvnlbkhiamjhlzfquhwblyc" # 留空则从环境变量 SILICONFLOW_API_KEY 或顶层 siliconflow.api_key 读取
+    max_tokens: 500
+    temperature: 0.3
+    timeout: 30
+
+module_b:
+  output_dir: "data/module_b"
+  db_path: "data/module_b/checkpoints.db"
+  raw_rows: 10000
+  dirty_data:
+    null_order_id: 50
+    negative_amount: 30
+    invalid_status: 20
+    duplicates: 10
+    future_date: 5
+
+  # ===== 校验规则配置（新增） =====
+  validation_rules:
+    amount_tolerance: 0.001
+    steps:
+      - name: "生成原始数据"
+        checks:
+          - type: "not_empty"
+            description: "原始数据非空"
+          - type: "amount_nonzero"
+            field: "amount"
+            description: "金额总和不为0"
+          - type: "amount_not_all_negative"
+            field: "amount"
+            description: "金额不全为负数"
+
+      - name: "清洗"
+        checks:
+          - type: "row_conservation"
+            description: "行数守恒"
+          - type: "amount_conservation"
+            description: "金额守恒"
+          - type: "sample_top_negative"
+            field: "amount"
+            condition: "<= 0"
+            limit: 3
+            description: "Top3负金额样本"
+
+      - name: "标准化"
+        checks:
+          - type: "row_invariant"
+            description: "行数不变性"
+          - type: "amount_invariant"
+            description: "金额不变性"
+          - type: "enum_constraint"
+            field: "status"
+            allowed_values: ["SUCCESS", "FAILED", "REFUND", "PENDING"]
+            description: "status枚举约束"
+          - type: "enum_constraint"
+            field: "currency"
+            allowed_values: ["CNY", "USD"]
+            description: "currency枚举约束"
+
+      - name: "汇总"
+        checks:
+          - type: "amount_conservation"
+            description: "金额守恒"
+          - type: "aggregation_completeness"
+            group_by: ["date", "status"]
+            description: "聚合完整性"
+
+  # ===== ML 质量引擎配置 =====
+  ml_quality:
+    enabled: true
+
+    # 字段完整性漂移检测
+    completeness_drift:
+      enabled: true
+      threshold_zscore: 5.0      # 提高阈值，避免正常随机波动误报
+      p0_zscore: 10.0            # P0 级别 Z-Score 阈值
+      min_history_days: 7
+
+    # PSI 金额分布漂移检测
+    distribution_drift:
+      enabled: true
+      field: "amount"
+      psi_threshold: 0.5           # 提高阈值，正常随机波动 PSI 通常 < 0.3
+      psi_p0_threshold: 0.5        # PSI 超过此值为 P0
+      mean_shift_threshold: 0.3    # 均值相对漂移阈值（30%）
+      mean_shift_p0_threshold: 0.5 # 均值相对漂移超过此值为 P0
+      bins: 10
+      min_history_records: 1000
+
+    # 渠道时序异常检测
+    channel_anomaly:
+      enabled: true
+      group_col: "channel"
+      metric_col: "amount"
+      window_days: 14
+      zscore_threshold: 5.0        # 提高阈值，避免正常随机波动误报
+      p0_zscore: 10.0              # P0 级别 Z-Score 阈值
+      min_history_per_channel: 7
+
+    # 时间模式异常检测（按小时分布）
+    time_pattern:
+      enabled: true
+      zscore_threshold: 5.0        # 某小时交易量相对基线的 Z-Score 阈值
+      top_n: 5                     # 只输出最严重的 N 个小时
+      min_history_hours: 7
+      severity_hours: [2, 3, 4]    # 重点关注的小时（凌晨）
+      severity_boost: 1            # 凌晨时段 severity 提升级别（P2->P1 或 P1->P0）
+
+    # 罕见组合检测
+    rare_combination:
+      enabled: true
+      fields: ["channel", "currency"]   # 组合字段
+      min_support: 0.05            # 今日支持度高于此值才报警
+      rare_threshold: 0.05         # 基线支持度低于此值视为“罕见组合”
+      ratio_threshold: 1.5         # 且今日支持度 / 基线支持度 >= 此倍数
+      top_n: 10                    # 输出 Top N 罕见组合
+      severity: "P1"
+
+    # 单条记录异常检测（Isolation Forest + 业务规则互补）
+    record_anomaly:
+      enabled: true
+      features: ["amount", "hour", "channel_enc"]
+      contamination: 0.01        # 预期异常比例（1%）
+      top_n: 10                  # 输出 Top N 异常记录
+      significance_threshold: 0.75  # 显著性阈值：最高分低于此值则认为整体正常
+      # 业务规则强异常补充：金额超出历史范围 N 倍且发生在重点时段
+      amount_range_multiplier: 5.0   # 金额超过历史最大值 N 倍视为极端大金额
+      amount_min_multiplier: 0.5     # 金额低于历史最小值 N 倍视为极端小金额
+      severity_hours: [2, 3, 4]
+
+module_c:
+  output_dir: "data/module_c"
+  db_path: "data/module_c/reconciliation.db"
+  module_a_db_path: "data/module_a/exchange_rates.db"
+  api_key: ""  # 留空则从顶层 siliconflow.api_key 读取
+  model: "deepseek-ai/DeepSeek-V3"
+  base_url: "https://api.siliconflow.cn/v1"
+  
+  # 各场景容忍度配置
+  tolerances:
+    internal:
+      amount: 0.00
+      time_seconds: 5
+    external_trade:
+      amount: 0.01
+      time_hours: 24
+    external_fund:
+      amount: 0.01
+    accounting:
+      amount: 0.01
+  
+  # 口径适配常见调整系数
+  caliber_adjustments:
+    tax_inclusive: "1.1"
+    tax_exclusive: "1.1"
+    fee_deducted: "0.98"
+    fee_added: "0.98"
+    apple_30pct: "0.7"
+  
+  # 汇总对账场景（无明细订单号，如苹果 IAP）
+  summary_scenes:
+    - EXTERNAL_FUND
+    - ACCOUNTING
+  
+  # 财务本位币
+  base_currency: "CNY"
+  
+  # AI 归因配置
+  ai:
+    mock_mode: true
+    max_tokens: 800
+    temperature: 0.3
+    timeout: 30
+  
+  # 差异分级阈值（资金场景使用）
+  severity_thresholds:
+    p0_absolute: 10000   # 差异绝对金额 >= 1万元 → P0
+    p1_absolute: 1000    # 差异绝对金额 >= 1千元 → P1
+    p0_ratio: 0.05       # 差异比例 >= 5% → P0
+    p1_ratio: 0.01       # 差异比例 >= 1% → P1
+
+# ===== 统一异常检测框架配置 =====
+anomaly_detection_framework:
+  base:
+    severity_order: {"P2": 0, "P1": 1, "P0": 2}
+
+  detectors:
+    zscore:
+      class: "core.detectors.zscore.ZScoreDetector"
+      params:
+        window: 60
+        multiplier: 5.5
+        min_abs_pct: 0.05
+        daily_resample: false
+    cusum:
+      class: "core.detectors.cusum.CUSUMDetector"
+      params:
+        drift_threshold: 0.001
+        threshold_multiplier: 4.0
+        warmup_points: 5
+        min_consecutive_points: 1
+        baseline_window: 30
+        isolation_window: 2
+        min_abs_pct: 0.04
+    volatility_ratio:
+      class: "core.detectors.volatility_ratio.VolatilityRatioDetector"
+      params:
+        short_window: 5
+        long_window: 30
+        vr_high: 1.5
+        vr_low: 0.5
+        mult_high: 2.0
+        mult_low: 4.0
+        mult_normal: 3.0
+        min_abs_pct: 0.03
+        min_z_score: 2.5
+        daily_resample: true
+    completeness_drift:
+      class: "core.detectors.completeness_drift.CompletenessDriftDetector"
+      params:
+        threshold_zscore: 5.0
+        p0_zscore: 10.0
+    psi:
+      class: "core.detectors.psi.PSIDetector"
+      params:
+        bins: 10
+        psi_threshold: 0.5
+        psi_p0_threshold: 0.5
+    mean_shift:
+      class: "core.detectors.mean_shift.MeanShiftDetector"
+      params:
+        mean_shift_threshold: 0.3
+        mean_shift_p0_threshold: 0.5
+    channel_drift:
+      class: "core.detectors.channel_drift.ChannelDriftDetector"
+      params:
+        zscore_threshold: 5.0
+        p0_zscore: 10.0
+    time_pattern:
+      class: "core.detectors.time_pattern.TimePatternDetector"
+      params:
+        zscore_threshold: 5.0
+        top_n: 5
+        severity_hours: [2, 3, 4]
+        severity_boost: 1
+    rare_combination:
+      class: "core.detectors.rare_combination.RareCombinationDetector"
+      params:
+        combination_fields: ["channel", "currency"]
+        min_support: 0.05
+        rare_threshold: 0.05
+        ratio_threshold: 1.5
+        top_n: 10
+        default_severity: "P1"
+    isolation_forest:
+      class: "core.detectors.isolation_forest.IsolationForestDetector"
+      params:
+        features: ["amount", "hour", "channel_enc"]
+        contamination: 0.01
+        top_n: 10
+        significance_threshold: 0.75
+        amount_range_multiplier: 5.0
+        amount_min_multiplier: 0.5
+        severity_hours: [2, 3, 4]
+    caliber_cluster:
+      class: "core.detectors.caliber_cluster.CaliberClusterDetector"
+      params:
+        tolerance: 0.02
+        min_samples: 5
+    fuzzy_match:
+      class: "core.detectors.fuzzy_match.FuzzyMatchDetector"
+      params:
+        amount_tolerance: 0.01
+        time_tolerance_seconds: 86400.0
+        score_threshold: 0.7
+        top_n: 10
+
+  strategies:
+    exchange_rate:
+      class: "core.strategies.exchange_rate.ExchangeRateStrategy"
+      detectors: ["cusum", "volatility_ratio", "zscore"]
+      config:
+        value_col: "rate"
+        time_col: "timestamp"
+    report_integrity:
+      class: "core.strategies.report_integrity.ReportIntegrityStrategy"
+      detectors: ["completeness_drift", "psi", "mean_shift", "channel_drift", "time_pattern", "rare_combination", "isolation_forest"]
+      config:
+        amount_col: "amount"
+        channel_col: "channel"
+        time_col: "pay_time"
+    cross_recon:
+      class: "core.strategies.cross_recon.CrossReconStrategy"
+      detectors: ["caliber_cluster", "fuzzy_match"]
+      config:
+        amount_col_a: "amount_a"
+        amount_col_b: "amount_b"

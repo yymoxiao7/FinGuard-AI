@@ -1,0 +1,23 @@
+pandas==2.2.2
+numpy==1.26.4
+requests==2.32.3
+faker==25.8.0
+scikit-learn==1.5.1
+statsmodels==0.14.2
+networkx==3.3
+streamlit==1.36.0
+matplotlib==3.9.1
+loguru==0.7.2
+PyYAML==6.0.1
+
+# 统一异常检测框架 ML 依赖
+xgboost==2.1.1
+lightgbm==4.5.0
+prophet==1.1.5
+hdbscan==0.8.40
+
+# LLM 调用
+openai==1.37.0
+
+# 测试
+pytest==8.3.2

@@ -1,0 +1,159 @@
+version: "1.0"
+
+global_params:
+  severity_order: { "P2": 0, "P1": 1, "P0": 2 }
+
+strategies:
+  - name: "exchange_rate_monitor"
+    type: "exchange_rate"
+    business_scene: "汇率波动监控"
+    description: "监控汇率是否偏离历史基线"
+    data_adapter:
+      type: "time_series"
+      params:
+        value_col: "rate"
+        time_col: "timestamp"
+    detectors:
+      - type: "zscore"
+        params:
+          window: 60
+          multiplier: 5.5
+          min_abs_pct: 0.05
+          daily_resample: false
+      - type: "cusum"
+        params:
+          drift_threshold: 0.001
+          threshold_multiplier: 4.0
+          warmup_points: 5
+          min_consecutive_points: 1
+          baseline_window: 30
+          isolation_window: 2
+          min_abs_pct: 0.04
+      - type: "volatility_ratio"
+        params:
+          short_window: 5
+          long_window: 30
+          vr_high: 1.5
+          vr_low: 0.5
+          mult_high: 2.0
+          mult_low: 4.0
+          mult_normal: 3.0
+          min_abs_pct: 0.03
+          min_z_score: 2.5
+          daily_resample: true
+    alert_rules:
+      - condition: "any_p0"
+        action: "immediate_alert"
+      - condition: "any_anomaly"
+        action: "business_alert"
+
+  - name: "report_integrity_check"
+    type: "report_integrity"
+    business_scene: "报表完整性校验"
+    description: "校验报表数据是否完整、分布是否正常"
+    data_adapter:
+      type: "tabular"
+      params:
+        amount_col: "amount"
+        channel_col: "channel"
+        time_col: "pay_time"
+    detectors:
+      - type: "completeness_drift"
+        params:
+          threshold_zscore: 5.0
+          p0_zscore: 10.0
+      - type: "psi"
+        params:
+          value_col: "amount"
+          bins: 10
+          psi_threshold: 0.5
+          psi_p0_threshold: 0.5
+      - type: "mean_shift"
+        params:
+          value_col: "amount"
+          mean_shift_threshold: 0.3
+          mean_shift_p0_threshold: 0.5
+      - type: "channel_drift"
+        params:
+          channel_col: "channel"
+          value_col: "amount"
+          zscore_threshold: 5.0
+          p0_zscore: 10.0
+      - type: "time_pattern"
+        params:
+          time_col: "pay_time"
+          zscore_threshold: 5.0
+          top_n: 5
+          severity_hours: [2, 3, 4]
+          severity_boost: 1
+      - type: "rare_combination"
+        params:
+          combination_fields: ["channel", "currency"]
+          min_support: 0.05
+          rare_threshold: 0.05
+          ratio_threshold: 1.5
+          top_n: 10
+          default_severity: "P1"
+      - type: "isolation_forest"
+        params:
+          features: ["amount", "hour", "channel_enc"]
+          contamination: 0.01
+          top_n: 10
+          significance_threshold: 0.75
+          amount_range_multiplier: 5.0
+          amount_min_multiplier: 0.5
+          severity_hours: [2, 3, 4]
+    alert_rules:
+      - condition: "any_p0"
+        action: "immediate_alert"
+      - condition: "psi > 0.5"
+        action: "warning"
+
+  - name: "cross_reconciliation"
+    type: "cross_recon"
+    business_scene: "多源交叉对账"
+    description: "核对多渠道数据一致性"
+    data_adapter:
+      type: "reconciliation_pair"
+      params:
+        amount_a_col: "amount_a"
+        amount_b_col: "amount_b"
+        channel_col: "channel"
+        currency_col: "currency"
+    detectors:
+      - type: "caliber_cluster"
+        params:
+          amount_a_col: "amount_a"
+          amount_b_col: "amount_b"
+          channel_col: "channel"
+          currency_col: "currency"
+          algorithm: "kmeans"
+          n_clusters: 5
+          tolerance: 0.02
+          min_samples: 5
+      - type: "fuzzy_match"
+        params:
+          amount_tolerance: 0.01
+          time_tolerance_seconds: 86400.0
+          score_threshold: 0.7
+          top_n: 10
+          model: "rule"
+      - type: "severity_rank"
+        params:
+          model: "rule"
+      - type: "arrival_time_predictor"
+        params:
+          model: "rule"
+          channel_col: "channel"
+          currency_col: "currency"
+      - type: "root_cause_cluster"
+        params:
+          text_col: "description"
+          algorithm: "kmeans"
+          n_clusters: 3
+          top_n: 5
+    alert_rules:
+      - condition: "fuzzy_match_score < 0.5"
+        action: "manual_review"
+      - condition: "any_p0"
+        action: "immediate_alert"
