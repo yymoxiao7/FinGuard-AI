@@ -15,7 +15,36 @@ from typing import Any
 
 from finguard.nl2sql.config import DATA_DIR, DB_PATH
 
-# ── 业务规则文档（供 train/documentation 使用） ──
+# ── 语义映射层：数据库字段 ↔ 自然语言 ──
+# 不是硬编码 DDL，而是给 DDL 自动添加语义注释，让 LLM 理解业务含义
+
+SEMANTIC_FIELD_MAP: dict[str, dict[str, str]] = {
+    "revenue": {
+        "amount": "金额（单位：分，查询时除以100转元）",
+        "channel": "渠道（取值：apple=苹果、android=安卓、web=网页）",
+        "status": "状态（settled=已结算，pending=待结算）",
+        "created_at": "时间（时间戳，支持按年月日筛选）",
+    },
+    "orders": {
+        "amount": "订单金额（单位：分，查询时除以100转元）",
+        "channel": "渠道（取值：apple=苹果、android=安卓、web=网页）",
+        "status": "订单状态（pending=待支付、paid=已支付、shipped=已发货、completed=已完成、refunded=已退款）",
+        "created_at": "下单时间（时间戳，支持按年月日筛选）",
+    },
+    "expenses": {
+        "amount": "费用金额（单位：分，查询时除以100转元）",
+        "type": "费用类型（it=技术、operation=运营、market=市场、salary=人力）",
+        "department": "部门编码",
+        "created_at": "记录时间（时间戳，支持按年月日筛选）",
+    },
+}
+
+TABLE_BUSINESS_NAMES: dict[str, str] = {
+    "revenue": "收入表",
+    "orders": "订单表",
+    "expenses": "费用表",
+}
+
 BUSINESS_DOCS: dict[str, str] = {
     "revenue": """
 revenue 表存储渠道收入数据。
@@ -68,22 +97,30 @@ def _get_table_schema(conn: sqlite3.Connection, table_name: str) -> list[dict[st
 
 
 def _build_ddl(table_name: str, columns: list[dict[str, Any]]) -> str:
-    """将表结构格式化为标准 CREATE TABLE DDL"""
-    lines = [f"CREATE TABLE {table_name} ("]
+    """将表结构格式化为标准 CREATE TABLE DDL，嵌入语义注释"""
+    business_name = TABLE_BUSINESS_NAMES.get(table_name, table_name)
+    semantic_map = SEMANTIC_FIELD_MAP.get(table_name, {})
+
+    lines = [f"CREATE TABLE {table_name} ( /* 业务名称: {business_name} */"]
     col_defs = []
     pk_cols = []
 
     for col in columns:
         parts = [f"    {col['name']} {col['type']}"]
+
+        # 嵌入语义注释
+        if col["name"] in semantic_map:
+            parts.append(f"/* {semantic_map[col['name']]} */")
+        elif col["name"] == "created_at":
+            parts.append("/* 时间戳字段，支持按年月日筛选 */")
+
         if col["notnull"]:
             parts.append("NOT NULL")
         if col["default"] is not None:
             parts.append(f"DEFAULT {col['default']}")
         if col["pk"]:
             pk_cols.append(col["name"])
-        # 为时间戳字段添加注释，避免 LLM 误判（用块注释避免截断后续内容）
-        if col["name"] == "created_at":
-            parts.append("/* 时间戳字段，支持按年月日筛选 */")
+
         col_defs.append(" ".join(parts))
 
     if pk_cols:
