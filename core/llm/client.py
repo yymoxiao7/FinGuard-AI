@@ -111,7 +111,8 @@ class LLMClient:
         """从环境变量读取 API Key。"""
         if self.provider == "openai":
             return os.environ.get("OPENAI_API_KEY")
-        return os.environ.get("SILICONFLOW_API_KEY")
+        # 支持 KIMI（复用 OpenAI 兼容接口）
+        return os.environ.get("KIMI_API_KEY") or os.environ.get("SILICONFLOW_API_KEY")
 
     def _mock_response(self, prompt: str) -> str:
         """Mock 模式返回模板结果。"""
