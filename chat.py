@@ -27,6 +27,11 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+# Fix macOS terminal encoding issues with input()
+if sys.stdin.encoding != 'UTF-8':
+    import io
+    sys.stdin = io.TextIOWrapper(sys.stdin.buffer, encoding='utf-8')
+
 PROJECT_ROOT = Path(__file__).parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
