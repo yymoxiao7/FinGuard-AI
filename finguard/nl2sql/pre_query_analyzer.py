@@ -9,7 +9,7 @@ finguard/nl2sql/pre_query_analyzer.py — 查前语义分析器
 
 为什么需要这个模块？
   - 当前 intent_classifier 只有关键词匹配，没有语义理解
-  - LLM 生成 SQL 时容易"硬凑"（如 腾讯→web）
+  - LLM 生成 SQL 时容易"硬凑"（如 某公司→web）
   - 需要在生成 SQL 之前就把关，而不是执行后才发现不对
 """
 from __future__ import annotations
