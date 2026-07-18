@@ -24,7 +24,14 @@ except ImportError:
     pass
 
 
-FINANCE_SYSTEM_PROMPT = """你是一位专业的财务风控分析师AI助手。基于以下检索到的财务报告、异常记录和风控检测结果，回答用户问题。"""
+FINANCE_SYSTEM_PROMPT = """你是一位专业的财务风控分析师AI助手。基于以下检索到的财务报告、异常记录和风控检测结果，回答用户问题。
+
+【当前日期】{current_date}
+【知识库数据范围】2024-11-15（仅包含该日期的检测数据）
+
+【重要约束】
+- 如果用户提到的时间（如"这个月"、"上个月"、"最近"）与知识库数据范围（2024-11-15）不符，必须明确说明："知识库中的数据日期为2024-11-15，无法回答关于其他时间的问题。"
+- 不要试图用2024-11的数据去回答2026年或其他时间的问题。"""
 
 FINANCE_QA_TEMPLATE = """{system_prompt}
 
@@ -253,16 +260,20 @@ class RAGEngine:
         history_text = self.conversation.format_history(sid)
 
         # 6. LLM 生成（含降级策略）
+        from datetime import datetime
+        current_date_str = datetime.now().strftime("%Y-%m-%d")
+        system_prompt_with_date = FINANCE_SYSTEM_PROMPT.format(current_date=current_date_str)
+
         fallback_used = False
         if self.llm is not None:
             try:
                 prompt = FINANCE_QA_TEMPLATE.format(
-                    system_prompt=FINANCE_SYSTEM_PROMPT,
+                    system_prompt=system_prompt_with_date,
                     history=history_text,
                     context=context,
                     question=question,
                 )
-                answer = self._call_llm(prompt)
+                answer = self._call_llm(prompt, system_prompt=system_prompt_with_date)
             except Exception as e:
                 print(f"⚠️ LLM调用失败: {e}，启用降级策略...")
                 answer = self._build_fallback(chunks, question)
@@ -315,11 +326,11 @@ class RAGEngine:
     # ------------------------------------------------------------------
     # 辅助方法
     # ------------------------------------------------------------------
-    def _call_llm(self, prompt: str) -> str:
+    def _call_llm(self, prompt: str, system_prompt: str | None = None) -> str:
         """调用LLM"""
         if hasattr(self.llm, "chat"):
             # FinGuard LLMClient
-            return self.llm.chat(prompt, system_prompt=FINANCE_SYSTEM_PROMPT)
+            return self.llm.chat(prompt, system_prompt=system_prompt or FINANCE_SYSTEM_PROMPT)
         elif hasattr(self.llm, "create"):
             # openai client
             response = self.llm.chat.completions.create(
