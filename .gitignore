@@ -32,5 +32,9 @@ htmlcov/
 config.local.yaml
 .env
 
+# Personal files (not for public sharing)
+docs/INTERVIEW.md
+source_kimi.sh
+
 # UGit
 .ugit/
