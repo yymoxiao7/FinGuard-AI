@@ -166,8 +166,7 @@ class LLMClientFactory:
     def from_project_config(config: dict[str, Any] | None = None) -> LLMClient:
         """
         从项目配置创建 LLMClient。
-
-        config 可以是主 config.yaml 的完整内容。
+        优先级：环境变量 > config.yaml
         """
         if config is None:
             try:
@@ -177,44 +176,34 @@ class LLMClientFactory:
             except Exception:
                 config = {}
 
-        llm_cfg: dict[str, Any] = {}
+        # 1. 环境变量（最高优先级）
+        env_api_key = (
+            os.environ.get("KIMI_API_KEY")
+            or os.environ.get("SILICONFLOW_API_KEY")
+            or os.environ.get("OPENAI_API_KEY")
+            or ""
+        )
+        env_model = (
+            os.environ.get("KIMI_MODEL")
+            or os.environ.get("SILICONFLOW_MODEL")
+            or os.environ.get("NL2SQL_MODEL")
+            or ""
+        )
+        env_base_url = (
+            os.environ.get("KIMI_BASE_URL")
+            or os.environ.get("SILICONFLOW_BASE_URL")
+            or os.environ.get("DEEPSEEK_BASE_URL")
+            or ""
+        )
 
-        # 1. 尝试读取顶层 llm 配置
-        if "llm" in config:
-            llm_cfg = config["llm"]
-
-        # 2. 读取 siliconflow 配置作为 fallback
+        # 2. config.yaml 回退
         sf_cfg = config.get("siliconflow", {})
-        if not llm_cfg.get("api_key"):
-            llm_cfg["api_key"] = sf_cfg.get("api_key", "")
-        if not llm_cfg.get("model"):
-            llm_cfg["model"] = sf_cfg.get("model", "deepseek-ai/DeepSeek-V3")
-        if not llm_cfg.get("base_url"):
-            llm_cfg["base_url"] = sf_cfg.get("base_url", "https://api.siliconflow.cn/v1")
+        llm_cfg = config.get("llm", {})
 
-        # 3. 如果 config 中 api_key 为空，尝试环境变量
-        if not llm_cfg.get("api_key"):
-            llm_cfg["api_key"] = (
-                os.environ.get("KIMI_API_KEY")
-                or os.environ.get("SILICONFLOW_API_KEY")
-                or os.environ.get("OPENAI_API_KEY")
-                or ""
-            )
+        merged_cfg = {
+            "api_key": env_api_key or sf_cfg.get("api_key", "") or llm_cfg.get("api_key", ""),
+            "model": env_model or sf_cfg.get("model", "deepseek-ai/DeepSeek-V3") or llm_cfg.get("model", "deepseek-ai/DeepSeek-V3"),
+            "base_url": env_base_url or sf_cfg.get("base_url", "https://api.siliconflow.cn/v1") or llm_cfg.get("base_url", "https://api.siliconflow.cn/v1"),
+        }
 
-        # 4. 环境变量中的模型和地址（如果 config 为空）
-        if not llm_cfg.get("model"):
-            llm_cfg["model"] = (
-                os.environ.get("KIMI_MODEL")
-                or os.environ.get("SILICONFLOW_MODEL")
-                or os.environ.get("NL2SQL_MODEL")
-                or "deepseek-ai/DeepSeek-V3"
-            )
-        if not llm_cfg.get("base_url"):
-            llm_cfg["base_url"] = (
-                os.environ.get("KIMI_BASE_URL")
-                or os.environ.get("SILICONFLOW_BASE_URL")
-                or os.environ.get("DEEPSEEK_BASE_URL")
-                or "https://api.siliconflow.cn/v1"
-            )
-
-        return LLMClient(config=llm_cfg)
+        return LLMClient(config={"llm": merged_cfg})
