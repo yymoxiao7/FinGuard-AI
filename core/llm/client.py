@@ -90,8 +90,8 @@ class LLMClient:
             )
             return response.choices[0].message.content.strip()
         except Exception as exc:
-            logger.warning(f"LLM chat failed: {exc}, fallback to mock")
-            return self._mock_response(prompt)
+            logger.warning(f"LLM chat failed: {exc}")
+            raise  # 让上层（如 RAG engine）处理 fallback
 
     def parse_json(self, prompt: str, system_prompt: str | None = None) -> dict[str, Any]:
         """调用 LLM 并尝试解析返回结果为 JSON。"""
