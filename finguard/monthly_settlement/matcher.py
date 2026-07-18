@@ -137,13 +137,13 @@ def run(month: str, db_path: str | None = None) -> dict:
         for bill in unmatched_bill:
             cursor.execute("""
                 INSERT INTO monthly_result (
-                    transaction_id, channel, product_id, currency,
+                    transaction_id, channel, product_id, currency, user_country, site, amount, status, transaction_date,
                     bill_id, billing_amount, settlement_amount, tax, fee,
                     bill_date, bill_currency,
                     match_status, unmatched_reason
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
-                bill["transaction_id"], bill["channel"], "UNKNOWN", bill["currency"],
+                bill["transaction_id"], bill["channel"], "UNKNOWN", bill["currency"], "UNKNOWN", "UNKNOWN", 0, "UNKNOWN", bill["bill_date"],
                 bill["bill_id"], bill["billing_amount"], bill["settlement_amount"], bill["tax"], bill["fee"],
                 bill["bill_date"], bill["currency"],
                 "unmatched_bill", "未匹配渠道账单异常"
