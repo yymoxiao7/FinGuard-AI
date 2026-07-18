@@ -28,16 +28,18 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-# 修复 macOS 终端编码问题
-if sys.stdin.encoding != 'UTF-8':
-    import io
-    sys.stdin = io.TextIOWrapper(sys.stdin.buffer, encoding='utf-8')
-
 PROJECT_ROOT = Path(__file__).parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from core.rag.engine import RAGEngine
+
+
+def safe_input(prompt: str) -> str:
+    """安全读取用户输入，兼容 macOS 终端编码问题"""
+    print(prompt, end="", flush=True)
+    raw = sys.stdin.buffer.readline()
+    return raw.decode("utf-8", errors="replace").strip()
 
 
 def print_banner():
@@ -106,7 +108,7 @@ def main():
 
     while True:
         try:
-            user_input = input("\n❯ ").strip()
+            user_input = safe_input("\n❯ ")
         except (EOFError, KeyboardInterrupt):
             print("\n👋 再见")
             break
