@@ -71,7 +71,39 @@ EOF
 
 不配置也能跑，系统会自动使用 Mock 模式（离线可用）。
 
-### 4.3 统一入口演示
+### 4.3 交互式对话入口（推荐）
+
+```bash
+python chat.py
+```
+
+启动后交互式提问：
+```
+❯ 苹果渠道2024年11月收入
+📌 路由结果: nl2sql
+💬 苹果渠道2024年11月收入为 35,557.53 元。
+
+❯ 现在是什么日期？
+📌 路由结果: general
+💬 今天是 2026-07-18，星期五。
+
+❯ /help
+/help     显示可用指令
+/quit     退出
+/schema   查看数据库Schema（带语义注释）
+/clear    清空对话历史
+```
+
+### 4.4 命令行入口
+
+```bash
+python main.py nl2sql    # NL2SQL 自然语言查数演示
+python main.py rag       # RAG 知识问答演示
+python main.py recon     # 月结对账演示
+python main.py all       # 全部运行
+```
+
+### 4.5 编程接口
 
 ```python
 from finguard.router.app import ask
@@ -92,14 +124,14 @@ print(result["intent"])   # "rag"
 print(result["answer"])   # 基于历史报告的分析
 ```
 
-### 4.4 运行月结 Demo（独立）
+### 4.6 运行月结 Demo（独立）
 
 ```bash
 # 生成数据 → 训练 → 检测 → 报告
 python -m finguard.monthly_settlement.demo
 ```
 
-### 4.5 运行测试
+### 4.7 运行测试
 
 ```bash
 python -m pytest tests/ -v
