@@ -128,7 +128,7 @@ def run(month: str, db_path: str | None = None) -> dict:
                     match_status, unmatched_reason
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
-                txn["transaction_id"], txn["channel"], txn.get("product_id") or "UNKNOWN", txn["currency"],
+                txn["transaction_id"], txn["channel"], txn["product_id"] or "UNKNOWN", txn["currency"],
                 txn["user_country"], txn["site"], txn["amount"], txn["status"], txn["transaction_date"],
                 "unmatched_txn", "渠道账单缺失"
             ))
@@ -143,7 +143,7 @@ def run(month: str, db_path: str | None = None) -> dict:
                     match_status, unmatched_reason
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
-                bill["transaction_id"], bill["channel"], bill.get("product_id") or "UNKNOWN", bill["currency"],
+                bill["transaction_id"], bill["channel"], "UNKNOWN", bill["currency"],
                 bill["bill_id"], bill["billing_amount"], bill["settlement_amount"], bill["tax"], bill["fee"],
                 bill["bill_date"], bill["currency"],
                 "unmatched_bill", "未匹配渠道账单异常"
