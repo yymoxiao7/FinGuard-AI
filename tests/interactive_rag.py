@@ -84,7 +84,7 @@ def main():
         print(f"  ✅ 已加载 {len(SAMPLE_DETECTION_REPORTS)} 个检测文档")
     else:
         # 检查是否包含模块报告噪声
-        all_chunks = engine.store.get_all_chunks()
+        all_chunks = engine.store.chunks
         has_noise = any(
             "evaluation_report" in getattr(c, 'source', '') or "detector_comparison" in getattr(c, 'source', '') or "sigma_comparison" in getattr(c, 'source', '')
             for c in all_chunks
