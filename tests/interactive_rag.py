@@ -75,15 +75,30 @@ def main():
     print(f"📚 初始化 RAG 引擎...")
     engine = RAGEngine(persist_dir=persist_dir)
 
-    # 如果索引为空，加载演示数据
+    # 如果索引为空，加载演示数据；如果包含噪声（之前加载的模块报告），清空重建
     stats = engine.get_stats()
     if stats.get("total_chunks", 0) == 0:
         print("  知识库为空，加载演示数据...")
         from tests.test_rag import SAMPLE_DETECTION_REPORTS, SAMPLE_METADATAS
         engine.add_documents(SAMPLE_DETECTION_REPORTS, SAMPLE_METADATAS)
         print(f"  ✅ 已加载 {len(SAMPLE_DETECTION_REPORTS)} 个检测文档")
-
-    print(f"✅ 就绪 | 知识库: {engine.get_stats()}")
+    else:
+        # 检查是否包含模块报告噪声
+        all_chunks = engine.store.get_all_chunks()
+        has_noise = any(
+            "evaluation_report" in getattr(c, 'source', '') or "detector_comparison" in getattr(c, 'source', '') or "sigma_comparison" in getattr(c, 'source', '')
+            for c in all_chunks
+        )
+        if has_noise:
+            print(f"  ⚠️  检测到知识库包含模块报告噪声（{len(all_chunks)} chunks），正在清空重建...")
+            import shutil
+            shutil.rmtree(persist_dir)
+            engine = RAGEngine(persist_dir=persist_dir)
+            from tests.test_rag import SAMPLE_DETECTION_REPORTS, SAMPLE_METADATAS
+            engine.add_documents(SAMPLE_DETECTION_REPORTS, SAMPLE_METADATAS)
+            print(f"  ✅ 已重建，仅加载 {len(SAMPLE_DETECTION_REPORTS)} 个检测文档")
+        else:
+            print(f"  ✅ 已复用已有索引: {engine.get_stats()}")
     print("-" * 70)
 
     session_id = "interactive_session"
