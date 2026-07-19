@@ -13,7 +13,7 @@ tests/test_rag.py — FinGuard RAG 测试脚本
   7. 降级策略 — 验证 LLM 不可用时的降级摘要
 
 运行方式：
-    cd /Users/mirana/Documents/UGit/pythonProject/FinGuard-AI
+    cd /path/to/FinGuard-AI
     python3 tests/test_rag.py
 
     # 或 verbose 模式：
@@ -33,8 +33,8 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from core.rag.engine import RAGEngine
-from core.rag.guard import FinGuardRAG
-from core.rag.models import QAResponse, DocChunk, GuardResult, FactResult
+from core.rag.guard import FinGuardRAG, GuardResult, FactResult
+from core.rag.models import QAResponse, DocChunk
 
 
 # ── 测试数据 ─────────────────────────────────────────
@@ -206,7 +206,7 @@ class TestRAGSystem(unittest.TestCase):
         guard = FinGuardRAG()
 
         text = "2024年11月15日，异常ID：ABN-2024-1103，涉及金额1,250万元，汇率漂移0.8%，P0异常3个。"
-        nums = guard.extract_financial_numbers(text)
+        nums = guard.extract_numbers(text)
 
         # 应包含金额和百分比
         self.assertTrue(any("1,250" in n for n in nums), "应提取金额 1,250万元")
@@ -262,8 +262,8 @@ class TestRAGSystem(unittest.TestCase):
         """场景8: 引擎统计信息"""
         print("\n  📋 场景8: 引擎统计")
         stats = self.engine.get_stats()
-        self.assertIn("total_chunks", stats)
-        self.assertIn("vectorizer_ready", stats)
+        self.assertIn("total_documents", stats)
+        self.assertIn("persist_dir", stats)
         self.assertIn("llm_ready", stats)
         print(f"    ✅ 统计: {stats}")
 

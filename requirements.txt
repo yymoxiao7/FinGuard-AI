@@ -1,3 +1,17 @@
+# RAG 系统依赖
+langchain==0.2.16
+langchain-community==0.2.16
+langchain-openai==0.1.23
+chromadb==0.5.15
+sentence-transformers==3.0.1
+jieba==0.42.1
+rank-bm25==0.2.2
+
+# 本地模型 fallback
+ollama==0.3.3
+langchain-ollama==0.1.3
+
+# 基础依赖
 pandas==2.2.2
 numpy==1.26.4
 requests==2.32.3

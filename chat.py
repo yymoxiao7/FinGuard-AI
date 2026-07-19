@@ -6,7 +6,7 @@ chat.py — FinGuard-AI 统一对话入口
 整合 NL2SQL + RAG + 月度对账，通过意图路由自动分发。
 
 运行方式：
-    cd /Users/mirana/Documents/UGit/pythonProject/FinGuard-AI
+    cd /path/to/FinGuard-AI
     python3 chat.py
 
 指令：

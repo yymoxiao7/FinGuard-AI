@@ -1,11 +1,58 @@
-# FinGuard-AI 统一架构文档
+# FinGuard-AI 架构设计
 
-> 本文档描述 FinGuard-AI 从分散模块到统一入口的完整架构设计。
-> 版本: v2.0 | 日期: 2026-07-18
+> 本文档描述 FinGuard-AI 的整体架构设计，并区分**已实现部分**与**v2.0 设计目标**。
+> 版本: v2.0-draft | 最后更新: 2026-07-18
 
 ---
 
-## 1. 整体架构（四层）
+## 1. 架构现状
+
+当前项目分为两个层次：
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│              上层业务模块（v2.0 设计目标，部分实现）                  │
+│  ┌─────────────┐  ┌─────────────┐  ┌─────────────────────────────┐ │
+│  │ NL2SQL      │  │ RAG         │  │ Monthly Settlement          │ │
+│  │ 自然语言查数 │  │ 报告问答    │  │ 月结全链路                   │ │
+│  │ finguard/   │  │ core/rag/   │  │ finguard/monthly_settlement/│ │
+│  │ nl2sql/     │  │             │  │                             │ │
+│  └─────────────┘  └─────────────┘  └─────────────────────────────┘ │
+│                              │                                      │
+│                    ┌─────────┴─────────┐                            │
+│                    │  Router 统一入口   │                            │
+│                    │ finguard/router/   │                            │
+│                    └─────────┬─────────┘                            │
+└──────────────────────────────┼──────────────────────────────────────┘
+                               ▼
+┌─────────────────────────────────────────────────────────────────────┐
+│              底层统一框架（已实现并测试通过）                         │
+│                         core/                                       │
+│  ┌─────────────────────────────────────────────────────────────┐   │
+│  │ Orchestrator  +  Strategy  +  Detector  +  LLM Client       │   │
+│  │ 配置化调度      业务场景组合      通用算法      大模型封装    │   │
+│  └─────────────────────────────────────────────────────────────┘   │
+└─────────────────────────────────────────────────────────────────────┘
+```
+
+### 已实现部分
+
+- `core/` 统一异常检测框架
+- `module_a/b/c/` 兼容层，已接入 core 框架
+- `tests/test_core_framework.py` 等 28 个测试用例通过
+
+### 设计目标部分
+
+- `finguard/router/` 统一入口
+- `finguard/nl2sql/` 自然语言查数
+- `finguard/monthly_settlement/` 月结全链路
+- `core/rag/` 检索增强问答
+
+完整四层架构见第 2 节。
+
+---
+
+## 2. 目标四层架构
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
@@ -20,12 +67,12 @@
 │                      路由层 (Router Layer)                           │
 │              finguard/router/                                        │
 │  ┌─────────────────────────────────────────────────────────────┐   │
-│  │  QueryRouter                                                │   │
+│  │  QueryRouter                                                 │   │
 │  │  ├── 意图识别 (intent_classifier.classify)                  │   │
 │  │  │      'nl2sql' | 'rag' | 'mixed' | 'monthly'             │   │
-│  │  ├── 关键词拦截（月结/月度报告/月报 → 强制 monthly）         │   │
-│  │  ├── 会话管理 (RouterSessionManager)                         │   │
-│  │  └── 结果解读 (ResultInterpreter)                            │   │
+│  │  ├── 关键词拦截                                              │   │
+│  │  ├── 会话管理                                                │   │
+│  │  └── 结果解读                                                │   │
 │  └─────────────────────────────────────────────────────────────┘   │
 └────────────────────────────────────┬────────────────────────────────┘
                                      ▼
@@ -46,25 +93,11 @@
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
-### 1.1 统一入口
-
-```python
-from finguard.router.app import ask
-
-result = ask("生成2024年11月月结报告", session_id="user_001")
-# {
-#   "query": "生成2024年11月月结报告",
-#   "intent": "monthly",
-#   "answer": "# 2024年11月月结报告...",
-#   "data": {...},
-#   "sources": ["monthly_settlement"],
-#   "execution_time_ms": 1234.56
-# }
-```
+**当前状态**：路由层与三个模块层的源码尚未补齐，`core/` 框架层已完整实现。
 
 ---
 
-## 2. 数据流全景
+## 3. 数据流设计
 
 ```mermaid
 flowchart TB
@@ -73,50 +106,47 @@ flowchart TB
     end
 
     subgraph Router["🔄 路由层 (finguard/router/)"]
-        IC["意图识别\n(classify_intent)"]
-        KW["关键词拦截\n(monthly关键词)"]
-        SM["会话管理\n(RouterSessionManager)"]
+        IC["意图识别"]
+        KW["关键词拦截"]
+        SM["会话管理"]
     end
 
     subgraph NL2SQL["📊 NL2SQL (finguard/nl2sql/)"]
-        TM["表检索\n(table_retrieval)"]
-        SG["SQL生成\n(sql_generator)"]
-        SV["SQL校验\n(sql_validator)"]
-        SE["SQL执行\n(sql_executor)"]
-        RI["结果解读\n(interpret_nl2sql)"]
+        TM["表检索"]
+        SG["SQL生成"]
+        SV["SQL校验"]
+        SE["SQL执行"]
+        RI["结果解读"]
     end
 
     subgraph RAG["📚 RAG (core/rag/)"]
-        CACHE["L1/L2缓存"]
-        GUARD["FinGuard风控\n(guard.check)"]
-        RET["混合检索\n(TF-IDF+Jaccard+RRF)"]
+        CACHE["缓存"]
+        GUARD["风控"]
+        RET["混合检索"]
         CTX["上下文组装"]
-        LLM1["LLM生成\n(SiliconFlow API)"]
+        LLM1["LLM生成"]
         FACT["事实校验"]
     end
 
     subgraph Monthly["📅 月结 (finguard/monthly_settlement/)"]
-        DG["数据生成\n(data_generator)"]
-        MA["关联匹配\n(matcher)"]
-        CA["财务计算\n(calculator)"]
-        L1["L1预测\n(predictor)"]
-        L2["L2 ML检测\n(ml_detector)"]
-        L4["L4模式发现\n(pattern_detector)"]
-        REC["核对\n(reconciler)"]
-        REP["报告生成\n(report_generator)"]
+        DG["数据生成"]
+        MA["关联匹配"]
+        CA["财务计算"]
+        L2["ML检测"]
+        REC["核对"]
+        REP["报告生成"]
     end
 
     subgraph Core["🔧 Core 框架"]
-        ORCH["Orchestrator\n(统一异常检测调度)"]
-        DET["Detectors\n(ZScore/CUSUM/PSI/IF...)"]
-        STRAT["Strategies\n(汇率/报表/交叉对账)"]
-        LLMC["LLMClient\n(SiliconFlow/Mock)"]
+        ORCH["Orchestrator"]
+        DET["Detectors"]
+        STRAT["Strategies"]
+        LLMC["LLMClient"]
     end
 
     subgraph DB["💾 数据源"]
-        S1["SQLite\nfinguard.db"]
-        S2["SQLite\nmonthly_settlement.db"]
-        RAG_IDX["RAG Index\n(data/rag_index/)"]
+        S1["SQLite"]
+        RAG_IDX["RAG Index"]
     end
 
     Q --> IC
@@ -124,237 +154,27 @@ flowchart TB
     KW -->|nl2sql| TM
     KW -->|rag| CACHE
     KW -->|monthly| DG
-    KW -->|mixed| TM & CACHE
 
     TM --> SG --> SV --> SE --> RI
     CACHE --> GUARD --> RET --> CTX --> LLM1 --> FACT
-    DG --> MA --> CA --> L1 & L2 & L4 --> REC --> REP
+    DG --> MA --> CA --> L2 --> REC --> REP
 
     SE --> S1
     RET --> RAG_IDX
-    DG --> S2
-    MA --> S2
-    CA --> S2
-    L2 --> S2
+    DG --> S1
 
-    LLM1 & LLM1 --> LLMC
+    LLM1 --> LLMC
+    L2 --> DET
     ORCH --> DET --> STRAT
 ```
 
-### 2.1 数据格式转换链
-
-```
-用户输入: str
-    ↓ 路由层解析
-意图: str ('nl2sql'|'rag'|'mixed'|'monthly'|'general')
-    ↓
-├─ nl2sql:   str → Schema → SQL(str) → DataFrame → str(自然语言)
-├─ rag:      str → QueryEmbedding → List[Doc] → Prompt(str) → LLM → str(回答)
-├─ mixed:    str → (nl2sql结果 + rag结果) → 合并摘要 → str
-├─ monthly:  str → month(str) → Pipeline → Dict → Markdown(str)
-└─ general:  str → 直接回答（时间/问候/帮助）
-```
+**当前状态**：图中灰色/虚线模块（路由层、NL2SQL pipeline、RAG pipeline、月结 pipeline）源码缺失，仅有局部实现。
 
 ---
 
-## 3. 模块子架构
+## 4. Core 统一异常检测框架（已实现）
 
-### 3.1 NL2SQL：Schema → SQL → 结果
-
-```
-用户问题: "上个月苹果渠道收入多少"
-    ↓
-┌──────────────────────────────────────────────────────────────┐
-│ Step 1: 意图确认 (已在路由层完成，intent='nl2sql')           │
-└──────────────────────────────────────────────────────────────┘
-    ↓
-┌──────────────────────────────────────────────────────────────┐
-│ Step 2: 表检索 (table_retrieval.py)                          │
-│  - 基于关键词匹配，从 Schema Registry 中筛选相关表           │
-│  - 输出: [table1, table2]                                    │
-└──────────────────────────────────────────────────────────────┘
-    ↓
-┌──────────────────────────────────────────────────────────────┐
-│ Step 3: Schema 组装 (schema_manager.py)                      │
-│  - 从数据库动态读取 PRAGMA table_info                        │
-│  - 自动嵌入语义注释:                                         │
-│    * 表级: CREATE TABLE revenue ( /* 业务名称: 收入表 */ )   │
-│    * 字段级: channel TEXT /* 渠道（apple=苹果...） */        │
-│  - 语义映射定义在 SEMANTIC_FIELD_MAP 中，不硬编码在 prompt  │
-│  - 输出: 带注释的 CREATE TABLE ... 文本片段                 │
-└──────────────────────────────────────────────────────────────┘
-    ↓
-┌──────────────────────────────────────────────────────────────┐
-│ Step 4: SQL 生成 (sql_generator.py)                          │
-│  - LLM: 用户问题 + Schema → SQL                              │
-│  - 输出: "SELECT SUM(amount) FROM ..."                       │
-└──────────────────────────────────────────────────────────────┘
-    ↓
-┌──────────────────────────────────────────────────────────────┐
-│ Step 5: SQL 校验 (sql_validator.py)                          │
-│  - 语法校验 (sqlparse)                                       │
-│  - 安全校验 (禁止 DROP/DELETE/UPDATE)                        │
-│  - 表名白名单校验                                            │
-└──────────────────────────────────────────────────────────────┘
-    ↓
-┌──────────────────────────────────────────────────────────────┐
-│ Step 6: SQL 执行 (sql_executor.py)                           │
-│  - SQLite 执行                                               │
-│  - 输出: {columns, rows, success, error}                     │
-└──────────────────────────────────────────────────────────────┘
-    ↓
-┌──────────────────────────────────────────────────────────────┐
-│ Step 7: 结果解读 (result_interpreter.py)                     │
-│  - LLM: 数据 → 自然语言总结                                  │
-│  - 输出: "2024年11月苹果渠道收入为 xxx 元"                   │
-└──────────────────────────────────────────────────────────────┘
-```
-
-### 3.2 RAG：检索 + 生成 + 校验
-
-```
-用户问题: "苹果渠道最近有什么问题"
-    ↓
-┌──────────────────────────────────────────────────────────────┐
-│ Step 1: 缓存检查 (session.py QueryCache)                     │
-│  - L1 精确匹配 (TTL=300s)                                    │
-│  - L2 Embedding 近似匹配                                     │
-│  - 命中 → 直接返回 (skip to end)                             │
-└──────────────────────────────────────────────────────────────┘
-    ↓ (缓存未命中)
-┌──────────────────────────────────────────────────────────────┐
-│ Step 2: FinGuard 风控检查 (guard.py)                         │
-│  - 数字校验: 回答中的金额/百分比必须与文档一致               │
-│  - 日期校验: 日期范围不能超出文档                            │
-│  - 概念校验: 产品名/渠道名必须在知识库中存在                 │
-└──────────────────────────────────────────────────────────────┘
-    ↓
-┌──────────────────────────────────────────────────────────────┐
-│ Step 3: 混合检索 (store.py)                                  │
-│  - TF-IDF (sklearn): 精确关键词匹配                         │
-│  - Jaccard: 集合相似度                                       │
-│  - RRF (Reciprocal Rank Fusion): 合并排序                    │
-│  - 输出: top-k 文档片段                                      │
-└──────────────────────────────────────────────────────────────┘
-    ↓
-┌──────────────────────────────────────────────────────────────┐
-│ Step 4: 上下文组装                                           │
-│  - 检索结果 → prompt                                         │
-│  - 对话历史（最近 5 轮）                                     │
-│  - 系统提示词（财务专家角色）                                │
-└──────────────────────────────────────────────────────────────┘
-    ↓
-┌──────────────────────────────────────────────────────────────┐
-│ Step 5: LLM 生成 (SiliconFlow DeepSeek-V3)                   │
-│  - 成功 → 进入 Step 6                                        │
-│  - 失败 → fallback: 返回检索摘要（不编造）                   │
-└──────────────────────────────────────────────────────────────┘
-    ↓
-┌──────────────────────────────────────────────────────────────┐
-│ Step 6: 事实校验 (guard.fact_verify)                         │
-│  - 数字精度校验 (只匹配金额/百分比)                          │
-│  - 回答中的数字必须在文档中有来源                            │
-│  - 校验失败 → 标记 confidence 降级                           │
-└──────────────────────────────────────────────────────────────┘
-    ↓
-输出: {"answer": "...", "sources": [...], "confidence": 0.95}
-```
-
-### 3.3 Monthly Settlement：月结全链路
-
-```
-输入月份: "2024-11"
-    ↓
-┌──────────────────────────────────────────────────────────────┐
-│ Layer 0: 数据生成 (data_generator.py)                        │
-│  - 生成 3 个月模拟数据 (2024-10/11/12)                       │
-│  - 注入 3% 业务异常 (11/12 月)                              │
-│  - 输出: SQLite monthly_settlement.db                        │
-└──────────────────────────────────────────────────────────────┘
-    ↓
-┌──────────────────────────────────────────────────────────────┐
-│ Layer 1: L1 预测 (predictor.py)                              │
-│  - 基于历史数据预测本月指标区间                              │
-│  - 输出: {count_range, amount_range, match_rate_expected}   │
-└──────────────────────────────────────────────────────────────┘
-    ↓
-┌──────────────────────────────────────────────────────────────┐
-│ Layer 2: 关联匹配 (matcher.py)                               │
-│  - transaction_flow JOIN channel_bill (transaction_id)       │
-│  - 输出: {matched, unmatched_txn, unmatched_bill}            │
-└──────────────────────────────────────────────────────────────┘
-    ↓
-┌──────────────────────────────────────────────────────────────┐
-│ Layer 3: 财务计算 (calculator.py)                            │
-│  - 逐笔计算: channel_fee, tax_amount, net_revenue            │
-│  - 时间特征: day_of_week, is_weekend                         │
-│  - 输出: 更新 monthly_result 计算字段                        │
-└──────────────────────────────────────────────────────────────┘
-    ↓
-┌──────────────────────────────────────────────────────────────┐
-│ Layer 4: L2 ML 检测 (ml_detector.py)                         │
-│  ┌────────────────────────────────────────────────────────┐  │
-│  │ 双轨检测架构：                                           │  │
-│  │                                                          │  │
-│  │  规则层（100%精确）：                                     │  │
-│  │  - apple channel_fee == 0 → 规则异常                    │  │
-│  │  - google tax == 0 → 规则异常                           │  │
-│  │  - match_duration > 72h → 规则异常                      │  │
-│  │                                                          │  │
-│  │  ML层（Isolation Forest，13维特征）：                     │  │
-│  │  - 10 统计特征: amount, fee_deviation, interaction...     │  │
-│  │  - 3 业务规则特征: rule_violation_count,                 │  │
-│  │                    apple_fee_abs_dev,                    │  │
-│  │                    google_tax_abs_dev                    │  │
-│  │                                                          │  │
-│  │  规则异常 → score=-1.0（排最前）                         │  │
-│  │  ML异常 → score < -0.05（统计离群）                      │  │
-│  └────────────────────────────────────────────────────────┘  │
-└──────────────────────────────────────────────────────────────┘
-    ↓
-┌──────────────────────────────────────────────────────────────┐
-│ Layer 5: L4 模式发现 (pattern_detector.py)                   │
-│  - K-Means 聚类未匹配交易                                    │
-│  - 发现新失败模式                                            │
-│  - 输出: {new_patterns, patterns}                            │
-└──────────────────────────────────────────────────────────────┘
-    ↓
-┌──────────────────────────────────────────────────────────────┐
-│ Layer 6: 核对 (reconciler.py)                                │
-│  - 核对1: 原始流水 vs 已处理                                 │
-│  - 核对2: 关联后 vs 最终月结                                 │
-│  - 核对3: 月结 vs 渠道账单汇总                               │
-│  - 核对4: 环比核对                                           │
-│  - 核对5: ML 异常交易占比                                    │
-│  - 核对6: ML 异常金额占比                                    │
-│  - 核对7: 新模式检测                                         │
-└──────────────────────────────────────────────────────────────┘
-    ↓
-┌──────────────────────────────────────────────────────────────┐
-│ Layer 7: 异常汇总 (anomaly_detector.py)                      │
-│  - 新币种/新产品检测                                         │
-│  - 匹配率下降检测                                            │
-│  - ML 高置信/低置信异常汇总                                  │
-│  - 新失败模式汇总                                            │
-└──────────────────────────────────────────────────────────────┘
-    ↓
-┌──────────────────────────────────────────────────────────────┐
-│ Layer 8: 预测偏差 (predictor.compare)                        │
-│  - 实际值 vs L1 预测区间                                     │
-│  - 偏差 → 告警                                               │
-└──────────────────────────────────────────────────────────────┘
-    ↓
-┌──────────────────────────────────────────────────────────────┐
-│ Layer 9: 报告生成 (report_generator.py)                      │
-│  - 收集所有层结果                                            │
-│  - LLM 生成 Markdown 报告                                    │
-│  - 输出: monthly_report_YYYY-MM.md                           │
-└──────────────────────────────────────────────────────────────┘
-```
-
----
-
-## 4. Core 统一异常检测框架
+### 4.1 架构
 
 ```
 输入数据 (DataFrame / List[dict])
@@ -393,143 +213,203 @@ OrchestratorResult (汇总 + 告警规则评估)
 LLM 归因简报 (可选)
 ```
 
+### 4.2 配置示例
+
+见 `detection_config.yaml`：
+
+```yaml
+strategies:
+  - name: "exchange_rate_monitor"
+    business_scene: "汇率波动监控"
+    detectors:
+      - type: "z_score"
+        params:
+          threshold: 3.0
+          window_size: 30
+      - type: "cusum"
+        params:
+          threshold: 5.0
+          drift: 0.005
+```
+
+### 4.3 测试结果
+
+```bash
+pytest tests/test_core_framework.py -v          # 14 passed
+pytest tests/test_module_a_migration.py -v      # 9 passed
+pytest tests/test_module_c_migration.py -v      # 5 passed
+```
+
 ---
 
-## 5. 模块依赖关系
+## 5. 上层模块设计（v2.0 目标）
+
+### 5.1 NL2SQL：Schema → SQL → 结果
+
+```
+用户问题: "上个月苹果渠道收入多少"
+    ↓
+Step 1: 意图确认（路由层）
+    ↓
+Step 2: 表检索 → 筛选相关表
+    ↓
+Step 3: Schema 组装 → 带语义注释的 DDL
+    ↓
+Step 4: SQL 生成 → LLM 生成 SQL
+    ↓
+Step 5: SQL 校验 → 语法 + 安全校验
+    ↓
+Step 6: SQL 执行 → SQLite 执行
+    ↓
+Step 7: 结果解读 → 自然语言总结
+```
+
+**当前状态**：
+- `schema_manager.py`：可读取 SQLite PRAGMA 生成带语义注释的 DDL ✅
+- `intent_classifier.py`：规则意图分类 ✅
+- `pre_query_analyzer.py`：查前 LLM 语义分析 ⚠️ 依赖 `config.py` 缺失
+- `pipeline.py`、`sql_generator.py`、`sql_validator.py`、`sql_executor.py`：缺失 ❌
+
+### 5.2 RAG：检索 + 生成 + 校验
+
+```
+用户问题: "苹果渠道最近有什么问题"
+    ↓
+Step 1: 缓存检查
+    ↓
+Step 2: FinGuard 风控检查
+    ↓
+Step 3: 混合检索 → TF-IDF + Jaccard / 向量 + BM25
+    ↓
+Step 4: 上下文组装
+    ↓
+Step 5: LLM 生成
+    ↓
+Step 6: 事实校验
+    ↓
+输出: {"answer": "...", "sources": [...], "confidence": 0.95}
+```
+
+**当前状态**：
+- `core/rag/engine.py`：存在，采用 TF-IDF + Jaccard + RRF ⚠️ 依赖 `core/rag/models.py` 等缺失
+- `docs/RAG架构设计`：描述 Chroma + 向量 + BM25 方案，对应源码未实现
+
+### 5.3 Monthly Settlement：月结全链路
+
+```
+输入月份: "2024-11"
+    ↓
+Layer 0: 数据生成
+    ↓
+Layer 1: L1 预测
+    ↓
+Layer 2: 关联匹配
+    ↓
+Layer 3: 财务计算
+    ↓
+Layer 4: L2 ML 检测（规则 + ML 双轨）
+    ↓
+Layer 5: L4 模式发现
+    ↓
+Layer 6: 核对
+    ↓
+Layer 7: 异常汇总
+    ↓
+Layer 8: 预测偏差
+    ↓
+Layer 9: 报告生成
+```
+
+**当前状态**：
+- `matcher.py`、`report_generator.py`：存在 ✅
+- `monthly_pipeline.py`、`data_generator.py`、`calculator.py`、`ml_detector.py` 等：缺失 ❌
+
+---
+
+## 6. 模块依赖关系
+
+### 已实现依赖
+
+```
+core/
+    ├── config_loader.py
+    ├── models.py
+    ├── factories.py
+    ├── orchestrator.py
+    ├── detectors/
+    ├── strategies/
+    └── llm/
+
+module_a/  →  core/detectors, core/models, core/orchestrator
+module_b/  →  core/orchestrator
+module_c/  →  core/models, core/orchestrator
+tests/     →  core/, module_a/, module_c/
+```
+
+### 设计目标依赖
 
 ```
 finguard/router/
     ├── app.py                  → 统一入口 ask()
-    ├── query_router.py         → QueryRouter 类
-    ├── result_interpreter.py   → 结果→自然语言
-    └── session_manager.py      → 对话历史管理
+    ├── query_router.py         → 意图识别
+    ├── result_interpreter.py   → 结果解读
+    └── session_manager.py      → 对话历史
         │
-        ├─ finguard/nl2sql/     → NL2SQLPipeline
-        │   ├── pipeline.py
-        │   ├── sql_generator.py
-        │   ├── sql_executor.py
-        │   └── ...
-        │
-        ├─ core/rag/            → RAGPipeline
-        │   ├── pipeline.py
-        │   ├── engine.py
-        │   ├── store.py
-        │   └── ...
-        │
-        └─ finguard/monthly_settlement/
-            ├── monthly_pipeline.py   → run_monthly_settlement()
-            ├── ml_detector.py        → 双轨检测
-            └── ...
-
-core/                          → 底层框架
-    ├── llm/client.py          → LLMClient (Kimi / SiliconFlow / Mock)
-    ├── detectors/             → 通用检测算法
-    ├── strategies/            → 业务策略
-    └── orchestrator.py        → 调度器
+        ├─ finguard/nl2sql/pipeline.py
+        ├─ core/rag/pipeline.py
+        └─ finguard/monthly_settlement/monthly_pipeline.py
 ```
+
+**当前状态**：上述上层依赖模块源码缺失。
 
 ---
 
-## 5.5 用户入口
+## 7. 关键设计决策
 
-```
-chat.py                    → 交互式对话入口（推荐）
-    └─ 调用 finguard.router.app.ask()
-    └─ 支持指令: /help /quit /schema /clear
+### 7.1 为什么 Detector 与 Strategy 分离？
 
-main.py                    → 命令行统一入口
-    ├─ python main.py nl2sql   → NL2SQL 演示
-    ├─ python main.py rag      → RAG 演示
-    ├─ python main.py recon    → 月结对账演示
-    └─ python main.py all      → 全部运行
+- **Detector** 只实现通用算法，不关心业务场景
+- **Strategy** 定义业务场景下使用哪些 Detector 及告警规则
+- 新增业务场景只需新增 YAML 配置和 Strategy 类，无需修改算法
 
-finguard/router/app.py     → 编程入口
-    └─ ask(query, session_id)  → 返回统一结果格式
-```
+### 7.2 为什么规则 + ML 双轨检测？
 
----
+- **规则层**：已知必犯的确定性规则，0 误报
+- **ML 层**：未知可疑的统计离群，覆盖边界 case
+- 规则异常直接 P0 报警，ML 异常抽样复核
 
-## 6. 关键设计决策
+### 7.3 为什么 Module A/B/C 作为兼容层保留？
 
-### 6.1 为什么路由层用规则而非模型？
+- 已有独立的入口和测试
+- 通过桥接代码接入 core 框架
+- 便于上层统一调度时逐步替换
 
-- **精确性优先**: 财务场景下，意图分错代价极高（查数 vs 读报告是完全不同的操作）
-- **可解释性**: 规则路由可以 debug，模型路由是黑盒
-- **性能**: 规则分类 < 1ms，模型分类 > 100ms
-- **fallback**: 规则不够用时 → mixed 兜底
+### 7.4 为什么 RAG 当前未完整实现？
 
-### 6.2 为什么月结用双轨检测（规则 + ML）？
-
-> "能用规则 100% 抓到的，不用 ML 猜。"
-
-- **规则层**: 负责"已知必犯"（apple 必须收渠道费、google 必须有税金）
-  - 优点: 0 误报、可解释、0 训练成本
-  - 缺点: 只能抓已知模式
-- **ML层**: 负责"未知可疑"（金额异常大、组合异常）
-  - 优点: 覆盖面广、能发现新模式
-  - 缺点: 可能有误报、需要训练数据
-- **组合**: 规则异常 → P0 直接报警；ML 异常 → 抽样复核
-
-### 6.3 为什么 RAG 用混合检索而非向量检索？
-
-- **TF-IDF**: 擅长精确关键词匹配（"苹果渠道费"）
-- **Jaccard**: 擅长集合相似度（文档关键词重叠）
-- **RRF**: 合并两种排序，无需调权重
-- **未用向量检索**: 财务文档多为结构化表格，关键词匹配比语义匹配更可靠
-
-### 6.4 为什么 NL2SQL 不用 Vanna 的自动 Schema 发现？
-
-- **安全性**: 自动发现可能暴露不该暴露的表
-- **精确性**: 手动维护 Schema Registry，注释更准确
-- **可控性**: 可以针对财务场景优化表描述
-
----
-
-## 7. 部署视图
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                         用户终端                             │
-│  Web / CLI / 钉钉 / 企业微信                                 │
-└─────────────────────────────────────┬───────────────────────┘
-                                      │ HTTP / 函数调用
-                                      ▼
-┌─────────────────────────────────────────────────────────────┐
-│                    FinGuard-AI 服务进程                      │
-│  ┌─────────────────────────────────────────────────────┐   │
-│  │  finguard.router.app.ask()                          │   │
-│  │  统一入口，无状态，可水平扩展                        │   │
-│  └─────────────────────────────────────────────────────┘   │
-│                            │                                │
-│  ┌─────────────────────────┼─────────────────────────────┐ │
-│  │  SQLite (finguard.db)   │  SQLite (monthly_settlement)│ │
-│  │  - RAG 知识库           │  - 交易流水                 │ │
-│  │  - NL2SQL 测试数据      │  - 渠道账单                 │ │
-│  │                         │  - 月结宽表                 │ │
-│  └─────────────────────────┴─────────────────────────────┘ │
-│                            │                                │
-│  ┌─────────────────────────┴─────────────────────────────┐ │
-│  │  SiliconFlow API (DeepSeek-V3)                        │ │
-│  │  - SQL 生成                                           │ │
-│  │  - RAG 回答生成                                       │ │
-│  │  - 月结报告生成                                       │ │
-│  │  - Fallback: Mock 模式（离线可用）                    │ │
-│  └─────────────────────────────────────────────────────┘ │
-└─────────────────────────────────────────────────────────────┘
-```
+- `core/rag/engine.py` 采用了 TF-IDF + Jaccard 方案
+- `docs/RAG架构设计` 规划了 Chroma + 向量 + BM25 方案
+- 两种方案尚未统一，需后续决策并补齐源码
 
 ---
 
 ## 8. 演进路线
 
-| 版本 | 时间 | 变化 |
-|------|------|------|
-| v1.0 | 2024 Q4 | 三模块独立（module_a/b/c），各自为政 |
-| v1.5 | 2025 Q1 | 统一检测框架（core/），Detector + Strategy + Orchestrator |
-| v2.0 | 2025 Q2 | 新增 RAG 问答、NL2SQL 查数、Monthly 月结，统一路由入口 |
-| v2.1 (计划中) | 2025 Q3 | 向量检索升级（BM25 → 向量）、查询意图分类模型化 |
-| v3.0 (计划中) | 2025 Q4 | 多租户支持、RBAC 权限、审计日志、对接企业 SSO |
+| 版本 | 时间 | 变化 | 状态 |
+|------|------|------|------|
+| v1.0 | 2024 Q4 | 三模块独立（module_a/b/c） | ✅ 已保留为兼容层 |
+| v1.5 | 2025 Q1 | 统一检测框架（core/） | ✅ 已实现 |
+| v2.0 | 2025 Q2 | 规划 NL2SQL、RAG、Monthly、统一路由入口 | ⚠️ 源码补齐中 |
+| v2.1 | 2025 Q3 | 向量检索升级、意图分类模型化 | 📋 规划中 |
+| v3.0 | 2025 Q4 | 多租户、RBAC、审计日志、SSO | 📋 规划中 |
 
 ---
 
-*本文档由 Kimi Code 自动生成，最后更新: 2026-07-16*
+## 9. 参考文档
+
+- [docs/PROJECT_STATUS.md](PROJECT_STATUS.md) — 项目真实代码状态
+- [docs/RAG架构设计](../RAG架构设计) — RAG 设计方案
+- [README.md](../README.md) — 项目入口说明
+
+---
+
+*本文档已按当前代码实际状态更新，区分了"已实现"与"设计目标"。*

@@ -4,7 +4,7 @@
 tests/interactive_rag.py — RAG 交互式测试
 
 运行方式：
-    cd /Users/mirana/Documents/UGit/pythonProject/FinGuard-AI
+    cd /path/to/FinGuard-AI
     python3 tests/interactive_rag.py
 
 指令：
@@ -79,14 +79,14 @@ def main():
 
     # 如果索引为空，加载演示数据；如果包含噪声（之前加载的模块报告），清空重建
     stats = engine.get_stats()
-    if stats.get("total_chunks", 0) == 0:
+    if stats.get("total_documents", 0) == 0:
         print("  知识库为空，加载演示数据...")
         from tests.test_rag import SAMPLE_DETECTION_REPORTS, SAMPLE_METADATAS
         engine.add_documents(SAMPLE_DETECTION_REPORTS, SAMPLE_METADATAS)
         print(f"  ✅ 已加载 {len(SAMPLE_DETECTION_REPORTS)} 个检测文档")
     else:
         # 检查是否包含模块报告噪声
-        all_chunks = engine.store.chunks
+        all_chunks = engine.store._chunks
         has_noise = any(
             "evaluation_report" in getattr(c, 'source', '') or "detector_comparison" in getattr(c, 'source', '') or "sigma_comparison" in getattr(c, 'source', '')
             for c in all_chunks

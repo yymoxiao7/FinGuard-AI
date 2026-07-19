@@ -120,8 +120,36 @@ class LLMClient:
 
     def _mock_response(self, prompt: str) -> str:
         """Mock 模式返回模板结果。"""
-        # 根据 prompt 内容返回不同的 mock 结果
-        if "口径" in prompt or "caliber" in prompt.lower():
+        prompt_lower = prompt.lower()
+
+        # RAG 问答类 prompt（包含【参考资料】或【用户问题】）
+        if "【参考资料】" in prompt or "【用户问题】" in prompt:
+            question = ""
+            if "【用户问题】" in prompt:
+                question = prompt.split("【用户问题】")[-1].strip()
+
+            if "苹果" in question:
+                return (
+                    "根据历史报告，苹果渠道（apple）近期主要表现为："
+                    "1. 渠道费按 30% 抽成规则正常扣除；"
+                    "2. 未发现新失败模式；"
+                    "3. 订单金额分布基本稳定，但 2024-11 出现少量金额异常放大交易，建议复核。"
+                )
+            if "汇率" in question or "降级" in question:
+                return (
+                    "外部资金对账中，当 Module A 汇率哨兵检测到该币种在结算周期内存在汇率异常时，"
+                    "汇率执行差异会从 P0 降级为 P1，以避免市场波动导致的误报。"
+                )
+            if "汇兑损益" in question:
+                return (
+                    "已实现汇兑损益 = 实收本位币金额 - 暂应收本位币金额 - 银行手续费。"
+                    "例如：暂按 7.10 记账 100 万美元（710 万人民币），实际到账汇率 7.25，"
+                    "纯汇率影响 +15 万；扣减 2 万手续费后，已实现汇兑损益为 13 万人民币。"
+                )
+            return "根据现有资料，无法给出更具体的回答。"
+
+        # 其他 Mock 模板
+        if "口径" in prompt or "caliber" in prompt_lower:
             return json.dumps(
                 {
                     "inferred_pattern": "疑似手续费扣除",
@@ -131,7 +159,7 @@ class LLMClient:
                 },
                 ensure_ascii=False,
             )
-        if "规则" in prompt or "rule" in prompt.lower():
+        if "规则" in prompt or "rule" in prompt_lower:
             return json.dumps(
                 {
                     "suggested_rules": [
@@ -144,7 +172,7 @@ class LLMClient:
                 },
                 ensure_ascii=False,
             )
-        if "关联" in prompt or "correlation" in prompt.lower():
+        if "关联" in prompt or "correlation" in prompt_lower:
             return json.dumps(
                 {
                     "is_correlated": True,

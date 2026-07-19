@@ -1,10 +1,5 @@
-# author:miranayin
-# contact: miranayin@tencent.com
-# datetime:2026/7/6 21:14
-# software: PyCharm
-
 """
-文件说明：
+文件说明：Module B 数据模拟验收脚本
 """
 import pandas as pd
 from pathlib import Path
